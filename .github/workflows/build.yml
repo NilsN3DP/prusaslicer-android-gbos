@@ -46,7 +46,7 @@ jobs:
       - name: Build dependencies
         if: steps.deps.outputs.cache-hit != 'true'
         run: |
-          bash build-deps.sh "$ABI"
+          bash ci-run.sh bash build-deps.sh "$ABI"
           source common.sh "$ABI"
           tar -C "$SRC" -I 'zstd -T0' -cf /work/deps.tar.zst "$DEPS_BUILD/destdir"
       - name: Save dependencies
@@ -73,11 +73,12 @@ jobs:
           key: ccache-${{ matrix.abi }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ccache-${{ matrix.abi }}-
       - name: Build PrusaSlicer
+        id: app
         run: |
-          bash build-app.sh "$ABI"
+          bash ci-run.sh bash build-app.sh "$ABI"
           ccache -s
       - name: Save compiler cache
-        if: always()
+        if: always() && steps.app.outcome != 'skipped'
         uses: actions/cache/save@v4
         with:
           path: /work/ccache
@@ -85,7 +86,7 @@ jobs:
       - name: Collect
         run: |
           bash collect-libs.sh "$ABI"
-          bash check-shaders.sh
+          bash ci-run.sh bash check-shaders.sh
           tar -C app-project -I 'zstd -T0' -cf native.tar.zst jniLibs $([ "$ABI" = x86_64 ] && echo assets)
       - uses: actions/upload-artifact@v4
         with:
