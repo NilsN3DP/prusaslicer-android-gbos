@@ -2,6 +2,10 @@ plugins {
     id 'com.android.application'
 }
 
+// The PrusaSlicer release this APK is built from, e.g. version_3.0.0-beta1 -> 3.0.0-beta1.
+// Prusa's web pages get it as part of the user agent (WebPages.java).
+def upstreamVersion = new File(rootDir, '../upstream-version.txt').text.trim().replaceFirst('^version_', '')
+
 android {
     namespace 'com.prusa3d.slicer'
     compileSdk 35
@@ -10,8 +14,9 @@ android {
         applicationId 'com.prusa3d.slicer.gbos'
         minSdk 29
         targetSdk 35
-        versionCode 1
-        versionName '3.0.0-alpha12'
+        // Has to grow with every release: Android refuses to install an older code over a newer one.
+        versionCode (System.getenv('PS_VERSION_CODE') ?: '2').toInteger()
+        versionName upstreamVersion
     }
 
     buildTypes {
